@@ -65,7 +65,7 @@ tr.secrow td{background:#eef5f0;color:var(--teal);font-weight:700;font-size:.85r
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 18px;margin:14px 0} .grid span{display:block;font-size:.72rem;color:var(--g3);text-transform:uppercase;letter-spacing:.05em}
 .card h4{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 .frame{width:100%;height:520px;border:1px solid var(--line);border-radius:10px;background:#f3f7fa}
-.cm{background:#f3f7fa;border-radius:10px;padding:8px 12px;margin:6px 0} .cm p{margin:4px 0 0;white-space:pre-wrap}
+.cm{background:#f3f7fa;border-radius:10px;padding:8px 12px;margin:6px 0} .cm p{margin:4px 0 0;white-space:pre-wrap} .cmact{float:right;display:flex;gap:10px} .cmact .link{color:var(--teal);font-size:.82rem;font-weight:600}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:10px 18px;border-radius:999px;font-weight:600;z-index:90}
 @media (max-width:700px){.top .wrap,main{padding-left:14px;padding-right:14px} h1{font-size:24px}}
 </style>
@@ -190,7 +190,7 @@ function ribbon() { const el = $('#ribbon'); const now = Date.now(); const tw = 
 function bell() { const q = S.data.items.filter(i => i.dec && i.dec.decision === 'query'); const n = $('#bellN'); n.textContent = q.length; n.classList.toggle('hidden', !q.length);
   $('#bellPop').innerHTML = `<h3>Open queries (${q.length})</h3>${q.length ? q.map(i => `<button class="row" data-open="${esc(i.id)}"><b>${esc(i.supplier)}</b> · ${esc(i.invoiceNo)} <span class="small muted">· batch #${home(i)}${home(i) !== i.batchN ? `, from #${i.batchN}` : ''}</span><br><span class="small muted">${esc((i.dec.query || '').slice(0, 120))}</span></button>`).join('') : '<p class="small muted">No open queries.</p>'}`; }
 function openItem(id, refresh) { const i = S.data.items.find(x => x.id === id); if (!i) { closeItem(); return; } S.open = id; const d = i.dec || {}; const v = d.decision || '';
-  if (refresh && document.activeElement && document.activeElement.id === 'cmTx' && document.activeElement.value) return;
+  if (refresh && ((document.activeElement && document.activeElement.id === 'cmTx' && document.activeElement.value) || S.editC)) return;
   const f = (l, x) => x ? `<div><span>${esc(l)}</span><b>${x}</b></div>` : ''; const po = i.po;
   $('#mH').textContent = `${i.supplier} · ${i.invoiceNo || ''}`;
   $('#mBody').innerHTML = `<div class="grid">${f('Amount incl. VAT', gbp(i.amountGross))}${f('VAT amount', i.vat === null || i.vat === undefined ? 'Not given' : gbp(i.vat))}${f('Amount excl. VAT', i.net === null || i.net === undefined ? '' : gbp(i.net))}${f('Invoice currency', esc(i.currencyNote || ''))}${f('Invoice date', esc(fmtD(i.invoiceDate)))}${f('Due date', esc(fmtD(i.dueDate)))}${f('Status', esc(i.status || ''))}${f('Budget pot', esc(i.pot || 'Not linked to a budget line'))}${f('Category', esc(i.category || ''))}${f('Batch', `#${i.batchN} · ${esc(fmtD(i.batchDate))}`)}${carriedTo(i).length ? f('Carried to', carriedTo(i).map(x => `#${x} · ${esc(fmtD(bDate(x)))}`).join('<br>')) : ''}${carriedTo(i).length && v === 'approved' ? f('Outcome', `Approved in batch #${decidedIn(i)} on ${esc(fmtDT(d.decidedAt))}`) : ''}</div>
@@ -199,11 +199,14 @@ function openItem(id, refresh) { const i = S.data.items.find(x => x.id === id); 
     <h4>Contract</h4>${po ? `<div class="grid">${f('Purchase order', esc(po.number || ''))}${f('Name', esc(po.name || ''))}${f('Amount', esc(po.amount || ''))}${f('Invoiced against it', esc(po.billed || ''))}${f('Left on it', esc(po.left || ''))}${f('Runs', po.start || po.end ? `${esc(fmtD(po.start))} to ${esc(fmtD(po.end))}` : '')}</div>` : '<p class="small muted">No purchase order is linked to this invoice.</p>'}
     <h4>Decision</h4><p style="margin:0"><span class="tg ${DEC[v][1]}">${DEC[v][0]}</span> ${d.decidedAt ? `<span class="small muted">${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</span>` : ''} ${d.locked ? `<span class="lockic small" style="gap:4px">${LOCK} Locked</span>` : ''}</p>${d.query ? `<div class="cm"><b>Query</b><p>${esc(d.query)}</p></div>` : ''}
     ${(d.history || []).length ? `<details style="margin-top:8px"><summary class="small">History (${d.history.length})</summary><ul class="small">${d.history.slice().reverse().map(h => `<li>${esc(fmtDT(h.at))} · ${esc(h.name)}: ${esc(h.what)}</li>`).join('')}</ul></details>` : ''}
-    <h4>Comments (${(i.comments || []).length})</h4>${(i.comments || []).map(c => `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}${c.from === 'team' ? ' · Canvas' : ''}</span><p>${esc(c.text)}</p></div>`).join('') || '<p class="small muted">No comments yet.</p>'}
+    <h4>Comments (${(i.comments || []).length})</h4>${(i.comments || []).map(c => cmHtml(c)).join('') || '<p class="small muted">No comments yet.</p>'}
     <label for="cmTx">Add a comment</label><textarea id="cmTx" maxlength="2000" rows="3" placeholder="Write your comment"></textarea><div style="margin-top:8px;display:flex;gap:10px;align-items:center"><button class="btn teal" id="cmGo">Post comment</button><span class="small muted">Saved with your name and the date.</span></div>`;
   $('#modal').classList.remove('hidden');
   if (i.unread) { i.unread = 0; api('seen', { id }).catch(() => {}); render(); } }
-function closeItem() { S.open = null; $('#modal').classList.add('hidden'); $('#mBody').innerHTML = ''; }
+function cmHtml(c) { const mine = c.email === S.data.me.email;
+  if (S.editC === c.id) return `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}</span><textarea id="cmEd" maxlength="2000" rows="3" style="margin-top:6px">${esc(c.text)}</textarea><div style="margin-top:6px;display:flex;gap:8px"><button class="btn teal" data-cmsave="${esc(c.id)}">Save</button><button class="btn ghost" data-cmcancel>Cancel</button></div></div>`;
+  return `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}${c.editedAt ? ' · edited' : ''}${c.from === 'team' ? ' · Canvas' : ''}</span>${mine ? `<span class="cmact"><button class="link" data-cmedit="${esc(c.id)}">Edit</button><button class="link" data-cmdel="${esc(c.id)}">Delete</button></span>` : ''}<p>${esc(c.text)}</p></div>`; }
+function closeItem() { S.open = null; S.editC = null; $('#modal').classList.add('hidden'); $('#mBody').innerHTML = ''; }
 
 // ---------- events ----------
 $('#loginForm').addEventListener('submit', async e => { e.preventDefault(); $('#loginErr').textContent = ''; try { await api('login', { email: $('#em').value, password: $('#pw').value }); $('#pw').value = ''; await load(); } catch (err) { $('#loginErr').textContent = err.message; } });
@@ -219,6 +222,11 @@ $('#rows').addEventListener('click', async e => {
 $('#rows').addEventListener('change', async e => { const s = e.target.closest('select.dec'); if (s) { try { await api('decide', { id: s.dataset.id, decision: s.value }); toast(s.value === 'approved' ? 'Approved and locked.' : s.value === 'query' ? 'Query saved. Type it in the box.' : 'Back to waiting.'); await load(); if (s.value === 'query') { const q = document.querySelector(`textarea[data-q="${CSS.escape(s.dataset.id)}"]`); if (q) q.focus(); } } catch (err) { toast(err.message); await load(); } return; }
   const q = e.target.closest('textarea[data-q]'); if (q) { try { await api('query', { id: q.dataset.q, query: q.value }); toast('Query saved.'); await load(); } catch (err) { toast(err.message); } } });
 $('#modal').addEventListener('click', async e => { if (e.target.id === 'modal' || e.target.closest('#mClose')) { closeItem(); return; }
+  const ce = e.target.closest('[data-cmedit]'); if (ce) { S.editC = ce.dataset.cmedit; openItem(S.open); const t = $('#cmEd'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
+  if (e.target.closest('[data-cmcancel]')) { S.editC = null; openItem(S.open); return; }
+  const cs = e.target.closest('[data-cmsave]'); if (cs) { try { await api('comment-edit', { id: S.open, cid: cs.dataset.cmsave, text: $('#cmEd').value }); S.editC = null; toast('Comment updated.'); await load(); } catch (err) { toast(err.message); } return; }
+  const cd = e.target.closest('[data-cmdel]'); if (cd) { if (!cd.dataset.arm) { cd.dataset.arm = '1'; cd.textContent = 'Click again to delete'; setTimeout(() => { if (cd.isConnected) { delete cd.dataset.arm; cd.textContent = 'Delete'; } }, 4000); return; }
+    try { await api('comment-delete', { id: S.open, cid: cd.dataset.cmdel }); toast('Comment deleted.'); await load(); } catch (err) { toast(err.message); } return; }
   if (e.target.closest('#cmGo')) { const tx = $('#cmTx').value.trim(); if (!tx) { $('#cmTx').focus(); return; } try { await api('comment', { id: S.open, text: tx }); $('#cmTx').value = ''; toast('Comment posted.'); await load(); } catch (err) { toast(err.message); } } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeItem(); $('#bellPop').classList.add('hidden'); } });
 setInterval(() => { if (!document.hidden && S.data && !S.open && !(document.activeElement && /TEXTAREA|SELECT|INPUT/.test(document.activeElement.tagName))) load(); }, 60000);
