@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Drawdown approvals · Canvas Offices</title>
+<style>
+:root{--navy:#1f3a5f;--teal:#005457;--amber:#ffb820;--sage:#a9b9a9;--green:#2d6a3e;--red:#b3412a;--g1:#eaeaea;--g2:#cbcdcd;--g3:#56595a;--cream:#ffffed;--paper:#fcfcf9;--line:#e2e4e4}
+*{box-sizing:border-box} html,body{margin:0}
+body{font-family:"Akkurat Pro","Akkurat",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--navy);background:var(--paper);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.muted{color:var(--g3)} .small{font-size:.85rem} .num{text-align:right;white-space:nowrap}
+.hidden{display:none!important}
+/* header */
+.top{background:var(--navy);color:var(--cream)} .top .wrap{display:flex;align-items:center;gap:16px;padding:18px 24px;max-width:1500px;margin:0 auto}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.8} h1{font-family:"Miller Display",Georgia,serif;font-weight:400;font-size:30px;margin:2px 0 0}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.bell{position:relative;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,237,.5);background:transparent;color:var(--cream);cursor:pointer;display:grid;place-items:center}
+.bell svg{width:20px;height:20px} .bell .n{position:absolute;top:-4px;right:-4px;background:var(--amber);color:var(--navy);border-radius:999px;font-size:.72rem;font-weight:700;padding:1px 6px}
+.who{font-size:.88rem;opacity:.9} .link{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.pop{position:absolute;right:24px;top:72px;z-index:60;background:#fff;color:var(--navy);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);width:min(380px,92vw);padding:14px} .pop h3{margin:0 0 8px;font-size:15px}
+.pop button.row{display:block;width:100%;text-align:left;border:0;background:#f3f7fa;border-radius:10px;padding:8px 10px;margin:6px 0;cursor:pointer}
+/* ribbon */
+.ribbon{background:var(--green);color:var(--cream);font-weight:700;padding:9px 16px;text-align:center;font-size:.92rem} .ribbon.late{background:var(--red)}
+main{max-width:1500px;margin:0 auto;padding:18px 24px 40px}
+/* sign-in */
+.signin{max-width:400px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 10px 30px rgba(31,58,95,.08)}
+.signin h2{font-family:"Miller Display",Georgia,serif;font-weight:400;margin:0 0 14px;font-size:26px}
+label{display:block;font-size:.82rem;font-weight:700;margin:12px 0 4px} input,select,textarea{width:100%;border:1.5px solid var(--g2);border-radius:10px;padding:9px 11px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(255,184,32,.45);border-color:var(--amber)}
+.btn{border:0;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;background:var(--amber);color:var(--navy)} .btn.ghost{background:#fff;border:1.5px solid var(--g2)} .btn.teal{background:var(--teal);color:var(--cream)}
+.err{color:var(--red);font-size:.88rem;margin-top:10px;min-height:1.2em}
+/* bar + tiles */
+.bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:14px} .bar .field{min-width:260px} .bar select{border:2px solid var(--amber)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:14px;padding:12px 14px} .tile .l{font-size:.8rem;color:var(--g3)} .tile .v{font-size:22px;font-weight:700;margin-top:2px} .tile .s{font-size:.8rem;color:var(--g3)}
+.note{background:#f3f7fa;border-radius:12px;padding:10px 14px;font-size:.88rem;margin-bottom:12px}
+/* table */
+.tw{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;min-width:1000px} th{background:var(--navy);color:var(--cream);text-align:left;font-size:.82rem;padding:10px;white-space:nowrap} th.num{text-align:right}
+td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:top} tr.row{cursor:pointer} tr.row:hover td{background:#f3f7fa} tr.tot td{background:#eef2f6;font-weight:700}
+.sup{display:flex;gap:10px;min-width:200px} .av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--teal);color:var(--cream);display:grid;place-items:center;font-weight:700} .sup b{font-size:15px}
+.inv{display:flex;align-items:center;gap:6px} .inv b{min-width:7.2em}
+.pdf{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;border:1.5px solid var(--red);background:#fff;color:var(--red);cursor:pointer;padding:0} .pdf:hover{background:var(--red);color:#fff} .pdf svg{width:16px;height:16px}
+.tg{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap} .tg.open{background:rgba(255,184,32,.28)} .tg.met{background:rgba(63,143,85,.18);color:#2d6a3e} .tg.soon{background:rgba(255,184,32,.28)} .tg.grey{background:var(--g1);color:var(--g3)}
+.decw{display:inline-flex;gap:6px;align-items:center} .decw select{width:auto;min-width:128px;padding:6px 10px} .decw select:disabled{background:#eef5f0;font-weight:700;cursor:not-allowed}
+.unlock{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--teal);background:#e6f0ef;color:var(--teal);cursor:pointer;display:grid;place-items:center;padding:0} .unlock:hover{background:var(--teal);color:var(--cream)}
+.lockic{display:inline-flex;color:var(--teal)} .lockic svg,.unlock svg{width:15px;height:15px}
+textarea.q{margin-top:6px;min-height:58px;font-size:.88rem}
+.det{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--teal);color:var(--teal);background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:.82rem;cursor:pointer;white-space:nowrap} .det:hover,tr.row:hover .det{background:var(--teal);color:var(--cream)}
+.det .n{background:var(--g1);color:var(--g3);border-radius:999px;padding:0 7px;font-size:.75rem} .det .n.new{background:var(--amber);color:var(--navy)}
+.hint{color:var(--teal);font-weight:600;font-size:.88rem;margin:6px 0 8px}
+/* pop-up */
+.modal{position:fixed;inset:0;z-index:70;background:rgba(20,30,45,.45);display:grid;place-items:center;padding:16px}
+.card{background:var(--paper);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px 22px}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:12px} .card h3{margin:0;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 18px;margin:14px 0} .grid span{display:block;font-size:.72rem;color:var(--g3);text-transform:uppercase;letter-spacing:.05em}
+.card h4{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.frame{width:100%;height:520px;border:1px solid var(--line);border-radius:10px;background:#f3f7fa}
+.cm{background:#f3f7fa;border-radius:10px;padding:8px 12px;margin:6px 0} .cm p{margin:4px 0 0;white-space:pre-wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--cream);padding:10px 18px;border-radius:999px;font-weight:600;z-index:90}
+@media (max-width:700px){.top .wrap,main{padding-left:14px;padding-right:14px} h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><div class="eyebrow">Canvas Offices · Drawdown approvals</div><h1 id="title">Drawdown</h1></div>
+  <div class="right hidden" id="hdrRight">
+    <button class="bell" id="bell" aria-label="Open queries" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><span class="n hidden" id="bellN"></span></button>
+    <span class="who" id="who"></span><button class="link who" id="out">Sign out</button>
+  </div>
+</div></header>
+<div class="pop hidden" id="bellPop" role="dialog" aria-label="Open queries"></div>
+<div class="ribbon hidden" id="ribbon" role="status"></div>
+<main>
+  <section class="signin hidden" id="signin">
+    <h2>Sign in</h2>
+    <form id="loginForm"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div style="margin-top:16px"><button class="btn" type="submit">Sign in</button></div><div class="err" id="loginErr"></div></form>
+  </section>
+  <section class="hidden" id="app">
+    <div class="bar"><div class="field"><label for="batch">Invoice batch</label><select id="batch"></select></div><span class="small muted" id="upd" style="margin-left:auto"></span></div>
+    <div class="tiles" id="tiles"></div>
+    <div id="note"></div>
+    <p class="hint">Click any invoice to see its details, the invoice file and the comments.</p>
+    <div class="tw"><table><thead><tr><th>Supplier</th><th>Invoice #</th><th>Status</th><th class="num">Amount incl. VAT</th><th class="num">VAT amount</th><th>Budget pot</th><th>Decision</th><th>Details &amp; comments</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="mH"><div class="card"><div class="hd"><h3 id="mH"></h3><button class="btn ghost" id="mClose">Close</button></div><div id="mBody"></div></div></div>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gbp = (v, d = 2) => v === null || v === undefined || v === '' || isNaN(v) ? '—' : '£' + Number(v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtD = s => s ? new Date(String(s).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtDT = s => s ? new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '';
+const ini = s => (String(s || '?').trim()[0] || '?').toUpperCase();
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4Z"/></svg>';
+const PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5ZM7.5 13v5h1.3v-1.6h.8a1.7 1.7 0 0 0 0-3.4Zm1.3 1.1h.8a.6.6 0 0 1 0 1.2h-.8Zm3.2-1.1v5h1.6a2.5 2.5 0 0 0 0-5Zm1.3 1.1h.3a1.4 1.4 0 0 1 0 2.8h-.3Zm3.2-1.1v5h1.3v-2h1.7v-1.1h-1.7v-.8h1.9V13Z"/></svg>';
+const CHAT = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 5v2h10V8Zm0 4v2h7v-2Z"/></svg>';
+const DEC = { '': ['Waiting for decision', 'open'], approved: ['Approved', 'met'], query: ['Query', 'soon'], rejected: ['Rejected', 'grey'] };
+const S = { data: null, batch: null, open: null };
+
+// UK time: an instant for a UK date and time (for the Monday 00:01 approval deadline)
+function ukInstant(ymd, hm) { const [y, m, d] = ymd.split('-').map(Number); const [h, mi] = hm.split(':').map(Number); const g = Date.UTC(y, m - 1, d, h, mi);
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(g)); const q = t => +f.find(x => x.type === t).value;
+  return new Date(g - (Date.UTC(q('year'), q('month') - 1, q('day'), q('hour'), q('minute')) - g)); }
+const addDays = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const due = b => ukInstant(addDays(b.date, 3), '00:01');
+
+async function api(path, body) { const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({})); if (r.status === 401 && path !== 'login') { showSignin(); throw new Error('signin'); } if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+function showSignin() { $('#signin').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#hdrRight').classList.add('hidden'); $('#ribbon').classList.add('hidden'); }
+
+async function load() { try { S.data = await api('data'); } catch (e) { if (e.message !== 'signin') toast(e.message); return; }
+  $('#signin').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#hdrRight').classList.remove('hidden'); render(); }
+
+function batches() { const m = new Map(); for (const i of S.data.items) if (i.batchN) m.set(i.batchN, { n: i.batchN, date: i.batchDate }); return [...m.values()].sort((a, c) => c.n - a.n); }
+function thisWeek(bs) { const t = new Date(); const ok = bs.filter(b => b.date && ukInstant(b.date, '00:00') <= t); return (ok[0] || bs[bs.length - 1] || {}).n; }
+
+function render() { const d = S.data; const p = d.cfg.project || {}; $('#title').textContent = p.code ? `${p.code}${p.name ? ' · ' + p.name : ''}` : 'Drawdown';
+  $('#who').textContent = d.me.name; const bs = batches(); const tw = thisWeek(bs); if (!S.batch || !bs.some(b => b.n === S.batch)) S.batch = tw;
+  $('#batch').innerHTML = bs.map(b => `<option value="${b.n}"${b.n === S.batch ? ' selected' : ''}>#${b.n} · ${esc(fmtD(b.date))}${b.n === tw ? ' (this week)' : b.n > tw ? ' (still collecting)' : ''}</option>`).join('') || '<option>No batches yet</option>';
+  $('#upd').textContent = `Updated ${fmtDT(d.at)}`;
+  const xs = d.items.filter(i => i.batchN === S.batch).sort((a, c) => String(a.supplier).localeCompare(String(c.supplier)));
+  const dec = i => (i.dec && i.dec.decision) || ''; const amt = i => Number(i.amountGross) || 0; const sum = a => a.reduce((t, i) => t + amt(i), 0); const of = k => xs.filter(i => dec(i) === k);
+  $('#tiles').innerHTML = [['In this batch', gbp(sum(xs)), `${xs.length} invoice${xs.length === 1 ? '' : 's'}, incl. VAT`], ['Waiting for decision', of('').length, gbp(sum(of('')))], ['Approved', of('approved').length, gbp(sum(of('approved')))], ['Query', of('query').length, gbp(sum(of('query')))]]
+    .map(([l, v, s]) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+  const dg = d.cfg.delegation; $('#note').innerHTML = d.me.canDecide ? '' : `<div class="note">You can read the invoices and add comments. ${dg && dg.name ? `Decisions are made by ${esc(d.cfg.approverName || 'the approver')} or ${esc(dg.name)}.` : 'Decisions are made by the approver.'}</div>`;
+  $('#rows').innerHTML = xs.length ? xs.map(rowHtml).join('') + `<tr class="tot"><td colspan="3">Total</td><td class="num">${gbp(sum(xs))}</td><td class="num">${gbp(xs.reduce((t, i) => t + (Number(i.vat) || 0), 0))}</td><td colspan="3"></td></tr>` : '<tr><td colspan="8" class="muted">Nothing in this batch yet.</td></tr>';
+  ribbon(); bell(); if (S.open) openItem(S.open, true); }
+
+function decCell(i) { const d = i.dec || {}; const v = d.decision || ''; const by = v && d.decidedAt ? `<div class="small muted">${esc(DEC[v][0])} ${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</div>` : '';
+  if (!S.data.me.canDecide) return `<span class="decw"><span class="tg ${DEC[v][1]}">${DEC[v][0]}</span>${d.locked ? `<span class="lockic" title="Locked">${LOCK}</span>` : ''}</span>${by}${d.query ? `<div class="small">${esc(d.query)}</div>` : ''}`;
+  return `<span class="decw"><select class="dec" data-id="${esc(i.id)}"${d.locked ? ' disabled' : ''} aria-label="Decision for invoice ${esc(i.invoiceNo)}">${['', 'approved', 'query'].map(k => `<option value="${k}"${v === k ? ' selected' : ''}>${k ? DEC[k][0] : 'Choose…'}</option>`).join('')}</select>${d.locked ? `<button class="unlock" data-unlock="${esc(i.id)}" title="Locked. Click to unlock and change it" aria-label="Unlock">${LOCK}</button>` : ''}</span>${by}${v === 'query' ? `<textarea class="q" data-q="${esc(i.id)}" maxlength="1000" placeholder="Type the query" aria-label="Query for invoice ${esc(i.invoiceNo)}">${esc(d.query || '')}</textarea>` : ''}`; }
+function rowHtml(i) { const n = (i.comments || []).length;
+  return `<tr class="row" data-open="${esc(i.id)}"><td><div class="sup"><span class="av">${esc(ini(i.supplier))}</span><span><b>${esc(i.supplier)}</b>${i.description ? `<br><span class="small muted">${esc(i.description)}</span>` : ''}</span></div></td>
+    <td><span class="inv"><b>${esc(i.invoiceNo || '—')}</b>${i.hasPdf ? `<button class="pdf" data-pdf="${esc(i.id)}" title="See the invoice" aria-label="See invoice ${esc(i.invoiceNo)}">${PDF}</button>` : ''}</span>${i.invoiceDate ? `<span class="small muted">Dated ${esc(fmtD(i.invoiceDate))}</span>` : ''}</td>
+    <td>${i.status ? `<span class="tg grey">${esc(i.status)}</span>` : ''}${i.dueDate ? `<br><span class="small muted">Due ${esc(fmtD(i.dueDate))}</span>` : ''}</td>
+    <td class="num"><b>${gbp(i.amountGross)}</b>${i.currencyNote ? `<br><span class="small muted">${esc(i.currencyNote)}</span>` : ''}</td><td class="num">${i.vat === null || i.vat === undefined ? '—' : gbp(i.vat)}</td>
+    <td>${esc(i.pot || 'Not linked to a budget line')}</td><td>${decCell(i)}</td>
+    <td><button class="det" data-open="${esc(i.id)}">${CHAT}Details${i.unread ? `<span class="n new">${i.unread} new</span>` : n ? `<span class="n">${n}</span>` : ''}</button></td></tr>`; }
+
+// green from the Friday a batch comes in until Monday 00:01 UK time while it has invoices waiting; red after that
+function ribbon() { const el = $('#ribbon'); const now = Date.now(); const bs = batches(); const tw = thisWeek(bs); const open = S.data.items.filter(i => i.batchN && i.batchN <= tw && ((i.dec && i.dec.decision) || '') !== 'approved');
+  const bd = n => bs.find(b => b.n === n) || {}; const late = open.filter(i => bd(i.batchN).date && due(bd(i.batchN)) <= now); const fresh = open.filter(i => i.batchN === tw && bd(tw).date && due(bd(tw)) > now);
+  const who = S.data.me.canDecide ? 'your' : `${esc(S.data.cfg.approverName || 'the approver')}’s`;
+  if (late.length) { const ns = [...new Set(late.map(i => i.batchN))].sort((a, c) => a - c); el.className = 'ribbon late'; el.innerHTML = `⚠ Batch approval overdue: ${late.length} invoice${late.length === 1 ? '' : 's'} from batch${ns.length > 1 ? 'es' : ''} ${ns.map(n => '#' + n).join(', ')} still waiting for ${who} approval. Due ${esc(fmtDT(due(bd(ns[0]))))}.`; }
+  else if (fresh.length) { el.className = 'ribbon'; el.innerHTML = `✓ Batch #${tw} is in: ${fresh.length} invoice${fresh.length === 1 ? '' : 's'} waiting for ${who} approval, due by ${esc(fmtDT(due(bd(tw))))}.`; }
+  else el.className = 'ribbon hidden'; }
+function bell() { const q = S.data.items.filter(i => i.dec && i.dec.decision === 'query'); const n = $('#bellN'); n.textContent = q.length; n.classList.toggle('hidden', !q.length);
+  $('#bellPop').innerHTML = `<h3>Open queries (${q.length})</h3>${q.length ? q.map(i => `<button class="row" data-open="${esc(i.id)}"><b>${esc(i.supplier)}</b> · ${esc(i.invoiceNo)}<br><span class="small muted">${esc((i.dec.query || '').slice(0, 120))}</span></button>`).join('') : '<p class="small muted">No open queries.</p>'}`; }
+
+function openItem(id, refresh) { const i = S.data.items.find(x => x.id === id); if (!i) { closeItem(); return; } S.open = id; const d = i.dec || {}; const v = d.decision || '';
+  if (refresh && document.activeElement && document.activeElement.id === 'cmTx' && document.activeElement.value) return;
+  const f = (l, x) => x ? `<div><span>${esc(l)}</span><b>${x}</b></div>` : ''; const po = i.po;
+  $('#mH').textContent = `${i.supplier} · ${i.invoiceNo || ''}`;
+  $('#mBody').innerHTML = `<div class="grid">${f('Amount incl. VAT', gbp(i.amountGross))}${f('VAT amount', i.vat === null || i.vat === undefined ? 'Not given' : gbp(i.vat))}${f('Amount excl. VAT', i.net === null || i.net === undefined ? '' : gbp(i.net))}${f('Invoice currency', esc(i.currencyNote || ''))}${f('Invoice date', esc(fmtD(i.invoiceDate)))}${f('Due date', esc(fmtD(i.dueDate)))}${f('Status', esc(i.status || ''))}${f('Budget pot', esc(i.pot || 'Not linked to a budget line'))}${f('Category', esc(i.category || ''))}${f('Batch', `#${i.batchN} · ${esc(fmtD(i.batchDate))}`)}</div>
+    ${i.description ? `<p class="small" style="margin:0">${esc(i.description)}</p>` : ''}
+    <h4>Invoice</h4>${i.hasPdf ? `<iframe class="frame" title="Invoice ${esc(i.invoiceNo)}" src="/api/pdf/${encodeURIComponent(i.id)}"></iframe><div style="margin-top:8px"><a class="btn" href="/api/pdf/${encodeURIComponent(i.id)}?dl=1">Download</a></div>` : '<p class="small muted">The invoice file isn’t here yet. It arrives with the next update from Canvas.</p>'}
+    <h4>Contract</h4>${po ? `<div class="grid">${f('Purchase order', esc(po.number || ''))}${f('Name', esc(po.name || ''))}${f('Amount', esc(po.amount || ''))}${f('Invoiced against it', esc(po.billed || ''))}${f('Left on it', esc(po.left || ''))}${f('Runs', po.start || po.end ? `${esc(fmtD(po.start))} to ${esc(fmtD(po.end))}` : '')}</div>` : '<p class="small muted">No purchase order is linked to this invoice.</p>'}
+    <h4>Decision</h4><p style="margin:0"><span class="tg ${DEC[v][1]}">${DEC[v][0]}</span> ${d.decidedAt ? `<span class="small muted">${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</span>` : ''} ${d.locked ? `<span class="lockic small" style="gap:4px">${LOCK} Locked</span>` : ''}</p>${d.query ? `<div class="cm"><b>Query</b><p>${esc(d.query)}</p></div>` : ''}
+    ${(d.history || []).length ? `<details style="margin-top:8px"><summary class="small">History (${d.history.length})</summary><ul class="small">${d.history.slice().reverse().map(h => `<li>${esc(fmtDT(h.at))} · ${esc(h.name)}: ${esc(h.what)}</li>`).join('')}</ul></details>` : ''}
+    <h4>Comments (${(i.comments || []).length})</h4>${(i.comments || []).map(c => `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}${c.from === 'team' ? ' · Canvas' : ''}</span><p>${esc(c.text)}</p></div>`).join('') || '<p class="small muted">No comments yet.</p>'}
+    <label for="cmTx">Add a comment</label><textarea id="cmTx" maxlength="2000" rows="3" placeholder="Write your comment"></textarea><div style="margin-top:8px;display:flex;gap:10px;align-items:center"><button class="btn teal" id="cmGo">Post comment</button><span class="small muted">Saved with your name and the date.</span></div>`;
+  $('#modal').classList.remove('hidden');
+  if (i.unread) { i.unread = 0; api('seen', { id }).catch(() => {}); render(); } }
+function closeItem() { S.open = null; $('#modal').classList.add('hidden'); $('#mBody').innerHTML = ''; }
+
+// ---------- events ----------
+$('#loginForm').addEventListener('submit', async e => { e.preventDefault(); $('#loginErr').textContent = ''; try { await api('login', { email: $('#em').value, password: $('#pw').value }); $('#pw').value = ''; await load(); } catch (err) { $('#loginErr').textContent = err.message; } });
+$('#out').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); S.data = null; showSignin(); });
+$('#batch').addEventListener('change', e => { S.batch = Number(e.target.value); render(); });
+$('#bell').addEventListener('click', e => { e.stopPropagation(); $('#bellPop').classList.toggle('hidden'); });
+document.addEventListener('click', e => { if (!e.target.closest('#bellPop') && !e.target.closest('#bell')) $('#bellPop').classList.add('hidden'); });
+$('#bellPop').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (!b) return; const it = S.data.items.find(x => x.id === b.dataset.open); if (it) S.batch = it.batchN; $('#bellPop').classList.add('hidden'); render(); openItem(b.dataset.open); });
+$('#rows').addEventListener('click', async e => {
+  const ul = e.target.closest('[data-unlock]'); if (ul) { try { await api('unlock', { id: ul.dataset.unlock }); toast('Unlocked. You can change the decision now.'); await load(); } catch (err) { toast(err.message); } return; }
+  const pd = e.target.closest('[data-pdf]'); if (pd) { openItem(pd.dataset.pdf); return; }
+  const o = e.target.closest('[data-open]'); if (o && (e.target.closest('.det') || !e.target.closest('select,textarea,button,a,input'))) openItem(o.dataset.open); });
+$('#rows').addEventListener('change', async e => { const s = e.target.closest('select.dec'); if (s) { try { await api('decide', { id: s.dataset.id, decision: s.value }); toast(s.value === 'approved' ? 'Approved and locked.' : s.value === 'query' ? 'Query saved. Type it in the box.' : 'Back to waiting.'); await load(); if (s.value === 'query') { const q = document.querySelector(`textarea[data-q="${CSS.escape(s.dataset.id)}"]`); if (q) q.focus(); } } catch (err) { toast(err.message); await load(); } return; }
+  const q = e.target.closest('textarea[data-q]'); if (q) { try { await api('query', { id: q.dataset.q, query: q.value }); toast('Query saved.'); await load(); } catch (err) { toast(err.message); } } });
+$('#modal').addEventListener('click', async e => { if (e.target.id === 'modal' || e.target.closest('#mClose')) { closeItem(); return; }
+  if (e.target.closest('#cmGo')) { const tx = $('#cmTx').value.trim(); if (!tx) { $('#cmTx').focus(); return; } try { await api('comment', { id: S.open, text: tx }); $('#cmTx').value = ''; toast('Comment posted.'); await load(); } catch (err) { toast(err.message); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeItem(); $('#bellPop').classList.add('hidden'); } });
+setInterval(() => { if (!document.hidden && S.data && !S.open && !(document.activeElement && /TEXTAREA|SELECT|INPUT/.test(document.activeElement.tagName))) load(); }, 60000);
+load();
+})();
+</script>
+</body>
+</html>

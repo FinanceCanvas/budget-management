@@ -1,0 +1,10 @@
+{
+  "name": "canvas-drawdown-approvals",
+  "private": true,
+  "type": "module",
+  "description": "Canvas Offices drawdown approvals for the external approver",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  },
+  "engines": { "node": ">=18" }
+}
