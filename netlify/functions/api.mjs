@@ -40,8 +40,8 @@ export default async (req) => {
       const pdfs = new Set(); try { const { blobs } = await pdfStore().list(); for (const b of blobs) pdfs.add(b.key); } catch {}
       const items = Object.entries(all).filter(([k]) => k.startsWith('i:')).map(([k, it]) => {
         const id = it && it.id ? it.id : k.slice(2); const dec = all[key('d', id)] || {}; const comments = Array.isArray(all[key('c', id)]) ? all[key('c', id)] : [];
-        const unread = comments.filter(c => c.email !== me.email && String(c.at) > String(seen[id] || '')).length;
-        return { ...it, id, pdf: undefined, hasPdf: pdfs.has(id) || !!(it.pdf && it.pdf.url), dec, comments, unread };
+        const live = comments.filter(c => !c.deleted); const unread = live.filter(c => c.email !== me.email && String(c.at) > String(seen[id] || '')).length;
+        return { ...it, id, pdf: undefined, hasPdf: pdfs.has(id) || !!(it.pdf && it.pdf.url), dec, comments: live, unread };
       });
       const budgets = {}; for (const [k, v] of Object.entries(all)) if (/^b:\d+$/.test(k) && v) budgets[k.slice(2)] = v; // the drawdown budget per batch, sent by the dashboard
       return json({ me: { name: me.name, email: me.email, canDecide: canDecide(me, cfg) }, cfg: { project: cfg.project || null, delegation: cfg.delegation || null, approverName: cfg.approverName || '' }, items, budgets, at: now() });
@@ -70,6 +70,14 @@ export default async (req) => {
       const next = (Array.isArray(list) ? list : []).concat(c).slice(-60); await storeSet({ [key('c', id)]: next });
       const s = seenStore(); const seen = (await s.get(me.email, { type: 'json' })) || {}; seen[id] = c.at; await s.setJSON(me.email, seen);
       return json({ ok: true, comment: c });
+    }
+    // editing or deleting a comment: only its author. A deleted one is kept as a blank marker so the dashboard removes it too.
+    if ((path === 'comment-edit' || path === 'comment-delete') && method === 'POST') {
+      const list = (await storeGet(key('c', id))) || []; const c = Array.isArray(list) ? list.find(x => x.id === b.cid) : null;
+      if (!c || c.deleted) return json({ error: 'That comment isn’t there any more.' }, 404); if (c.email !== me.email) return json({ error: 'You can only change your own comments.' }, 403);
+      if (path === 'comment-edit') { const text = clean(b.text, 2000).trim(); if (!text) return json({ error: 'Write something, or delete the comment instead.' }, 400); c.text = text; c.editedAt = now(); }
+      else { c.text = ''; c.deleted = true; c.deletedAt = now(); }
+      await storeSet({ [key('c', id)]: list }); return json({ ok: true });
     }
     if (path === 'seen' && method === 'POST') { const s = seenStore(); const seen = (await s.get(me.email, { type: 'json' })) || {}; seen[id] = now(); await s.setJSON(me.email, seen); return json({ ok: true }); }
 
