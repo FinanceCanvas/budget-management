@@ -50,6 +50,7 @@ td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:top} tr.row
 textarea.q{margin-top:6px;min-height:58px;font-size:.88rem}
 .det{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--teal);color:var(--teal);background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:.82rem;cursor:pointer;white-space:nowrap} .det:hover,tr.row:hover .det{background:var(--teal);color:var(--cream)}
 .det .n{background:var(--g1);color:var(--g3);border-radius:999px;padding:0 7px;font-size:.75rem} .det .n.new{background:var(--amber);color:var(--navy)}
+tr.secrow td{background:#eef5f0;color:var(--teal);font-weight:700;font-size:.85rem;padding:8px 10px} tr.frozen td{background:#fafaf6} tr.frozen:hover td{background:#f3f7fa} .cfn{color:var(--teal);font-weight:600;margin-top:4px} .tile.cf{border-top-color:var(--teal);background:#f4faf8}
 .hint{color:var(--teal);font-weight:600;font-size:.88rem;margin:6px 0 8px}
 /* pop-up */
 .modal{position:fixed;inset:0;z-index:70;background:rgba(20,30,45,.45);display:grid;place-items:center;padding:16px}
@@ -108,7 +109,6 @@ function ukInstant(ymd, hm) { const [y, m, d] = ymd.split('-').map(Number); cons
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(g)); const q = t => +f.find(x => x.type === t).value;
   return new Date(g - (Date.UTC(q('year'), q('month') - 1, q('day'), q('hour'), q('minute')) - g)); }
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const due = b => ukInstant(addDays(b.date, 3), '00:01');
 
 async function api(path, body) { const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({})); if (r.status === 401 && path !== 'login') { showSignin(); throw new Error('signin'); } if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }
@@ -118,47 +118,69 @@ function showSignin() { $('#signin').classList.remove('hidden'); $('#app').class
 async function load() { try { S.data = await api('data'); } catch (e) { if (e.message !== 'signin') toast(e.message); return; }
   $('#signin').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#hdrRight').classList.remove('hidden'); render(); }
 
-function batches() { const m = new Map(); for (const i of S.data.items) if (i.batchN) m.set(i.batchN, { n: i.batchN, date: i.batchDate }); return [...m.values()].sort((a, c) => c.n - a.n); }
-function thisWeek(bs) { const t = new Date(); const ok = bs.filter(b => b.date && ukInstant(b.date, '00:00') <= t); return (ok[0] || bs[bs.length - 1] || {}).n; }
+// ---------- batches: a new one every Friday. Batch #1's date is worked out from any invoice. ----------
+function batch1() { const i = S.data.items.find(x => x.batchN && x.batchDate); return i ? addDays(i.batchDate, -7 * (i.batchN - 1)) : null; }
+const bDate = n => { const d1 = batch1(); return d1 ? addDays(d1, 7 * (n - 1)) : null; };
+const issued = n => ukInstant(bDate(n), '00:00'); // the moment a batch comes in: its Friday, 00:00 UK time
+function thisWeekN() { const d1 = batch1(); if (!d1) return null; const t = Date.now(); let n = 1; while (issued(n + 1) <= t) n++; return n; }
+function batches() { const tw = thisWeekN(); if (!tw) return []; const top = Math.max(tw, ...S.data.items.map(i => i.batchN || 0)); return Array.from({ length: top }, (_, k) => top - k).map(n => ({ n, date: bDate(n) })); }
+const due = n => ukInstant(addDays(bDate(n), 3), '00:01'); // approval due: the Monday after the batch's Friday, 00:01 UK time
+
+// ---------- carried forward: a query still open when a new batch comes in moves into it ----------
+// its state at a given moment, from the decision history (each change has its time)
+function stateAt(i, t) { const d = i.dec || {}; const hs = (d.history || []).filter(h => h.state !== undefined && new Date(h.at) <= t);
+  if (hs.length) return hs[hs.length - 1].state; return d.decidedAt && new Date(d.decidedAt) <= t ? (d.decision || '') : ''; }
+function carriedTo(i) { const tw = thisWeekN(); const out = []; if (!tw || !i.batchN) return out; for (let k = i.batchN + 1; k <= tw; k++) if (stateAt(i, issued(k)) === 'query') out.push(k); return out; }
+const home = i => { const c = carriedTo(i); return c.length ? c[c.length - 1] : i.batchN; }; // the one batch where it can be acted on
+function decidedIn(i) { const d = i.dec || {}; if (!d.decidedAt) return null; const t = new Date(d.decidedAt); let k = i.batchN; while (bDate(k + 1) && issued(k + 1) <= t) k++; return k; }
 
 function render() { const d = S.data; const p = d.cfg.project || {}; $('#title').textContent = p.code ? `${p.code}${p.name ? ' · ' + p.name : ''}` : 'Drawdown';
-  $('#who').textContent = d.me.name; const bs = batches(); const tw = thisWeek(bs); if (!S.batch || !bs.some(b => b.n === S.batch)) S.batch = tw;
+  $('#who').textContent = d.me.name; const bs = batches(); const tw = thisWeekN(); if (!S.batch || !bs.some(b => b.n === S.batch)) S.batch = tw;
   $('#batch').innerHTML = bs.map(b => `<option value="${b.n}"${b.n === S.batch ? ' selected' : ''}>#${b.n} · ${esc(fmtD(b.date))}${b.n === tw ? ' (this week)' : b.n > tw ? ' (still collecting)' : ''}</option>`).join('') || '<option>No batches yet</option>';
   $('#upd').textContent = `Updated ${fmtDT(d.at)}`;
-  const xs = d.items.filter(i => i.batchN === S.batch).sort((a, c) => String(a.supplier).localeCompare(String(c.supplier)));
-  const dec = i => (i.dec && i.dec.decision) || ''; const amt = i => Number(i.amountGross) || 0; const sum = a => a.reduce((t, i) => t + amt(i), 0); const of = k => xs.filter(i => dec(i) === k);
-  $('#tiles').innerHTML = [['In this batch', gbp(sum(xs)), `${xs.length} invoice${xs.length === 1 ? '' : 's'}, incl. VAT`], ['Waiting for decision', of('').length, gbp(sum(of('')))], ['Approved', of('approved').length, gbp(sum(of('approved')))], ['Query', of('query').length, gbp(sum(of('query')))]]
-    .map(([l, v, s]) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+  const k = S.batch; const byName = (a, c) => String(a.supplier).localeCompare(String(c.supplier));
+  const own = d.items.filter(i => i.batchN === k).sort(byName); const carried = d.items.filter(i => carriedTo(i).includes(k)).sort(byName);
+  const dec = i => (i.dec && i.dec.decision) || ''; const amt = i => Number(i.amountGross) || 0; const sum = a => a.reduce((t, i) => t + amt(i), 0);
+  const view = i => home(i) === k ? dec(i) : 'query'; const of = v => own.filter(i => view(i) === v); // an invoice carried on from this batch counts here as the query it was
+  $('#tiles').innerHTML = [['In this batch', gbp(sum(own)), `${own.length} invoice${own.length === 1 ? '' : 's'}, incl. VAT`], ['Waiting for decision', of('').length, gbp(sum(of('')))], ['Approved', of('approved').length, gbp(sum(of('approved')))], ['Query', of('query').length, gbp(sum(of('query')))]]
+    .concat(carried.length ? [['Carried forward', carried.length, `${gbp(sum(carried))}, from earlier batches`]] : [])
+    .map(([l, v, s]) => `<div class="tile${l === 'Carried forward' ? ' cf' : ''}"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
   const dg = d.cfg.delegation; $('#note').innerHTML = d.me.canDecide ? '' : `<div class="note">You can read the invoices and add comments. ${dg && dg.name ? `Decisions are made by ${esc(d.cfg.approverName || 'the approver')} or ${esc(dg.name)}.` : 'Decisions are made by the approver.'}</div>`;
-  $('#rows').innerHTML = xs.length ? xs.map(rowHtml).join('') + `<tr class="tot"><td colspan="3">Total</td><td class="num">${gbp(sum(xs))}</td><td class="num">${gbp(xs.reduce((t, i) => t + (Number(i.vat) || 0), 0))}</td><td colspan="3"></td></tr>` : '<tr><td colspan="8" class="muted">Nothing in this batch yet.</td></tr>';
+  const sec = t => `<tr class="secrow"><td colspan="8">${t}</td></tr>`; const tot = (l, a) => `<tr class="tot"><td colspan="3">${l}</td><td class="num">${gbp(sum(a))}</td><td class="num">${gbp(a.reduce((t, i) => t + (Number(i.vat) || 0), 0))}</td><td colspan="3"></td></tr>`;
+  $('#rows').innerHTML = (carried.length ? sec(`Carried forward from earlier batches · ${carried.length}`) + carried.map(i => rowHtml(i, k)).join('') + tot('Carried forward', carried) + (own.length ? sec(`This batch · ${own.length}`) : '') : '')
+    + (own.length ? own.map(i => rowHtml(i, k)).join('') + tot('Total', own) : (carried.length ? '' : '<tr><td colspan="8" class="muted">Nothing in this batch yet.</td></tr>'));
   ribbon(); bell(); if (S.open) openItem(S.open, true); }
 
-function decCell(i) { const d = i.dec || {}; const v = d.decision || ''; const by = v && d.decidedAt ? `<div class="small muted">${esc(DEC[v][0])} ${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</div>` : '';
+const frozenNote = (i, k) => { const c = carriedTo(i).filter(x => x > k); return c.length ? `Carried to ${c.map(x => '#' + x).join(', ')}` : ''; };
+function decCell(i, k) { const d = i.dec || {}; const v = d.decision || '';
+  if (home(i) !== k) return `<span class="decw"><span class="tg soon">Query</span><span class="lockic" title="Locked in this batch">${LOCK}</span></span><div class="small cfn">${esc(frozenNote(i, k))}</div>`; // carried on: frozen here
+  const by = v && d.decidedAt ? `<div class="small muted">${esc(DEC[v][0])} ${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</div>` : '';
   if (!S.data.me.canDecide) return `<span class="decw"><span class="tg ${DEC[v][1]}">${DEC[v][0]}</span>${d.locked ? `<span class="lockic" title="Locked">${LOCK}</span>` : ''}</span>${by}${d.query ? `<div class="small">${esc(d.query)}</div>` : ''}`;
-  return `<span class="decw"><select class="dec" data-id="${esc(i.id)}"${d.locked ? ' disabled' : ''} aria-label="Decision for invoice ${esc(i.invoiceNo)}">${['', 'approved', 'query'].map(k => `<option value="${k}"${v === k ? ' selected' : ''}>${k ? DEC[k][0] : 'Choose…'}</option>`).join('')}</select>${d.locked ? `<button class="unlock" data-unlock="${esc(i.id)}" title="Locked. Click to unlock and change it" aria-label="Unlock">${LOCK}</button>` : ''}</span>${by}${v === 'query' ? `<textarea class="q" data-q="${esc(i.id)}" maxlength="1000" placeholder="Type the query" aria-label="Query for invoice ${esc(i.invoiceNo)}">${esc(d.query || '')}</textarea>` : ''}`; }
-function rowHtml(i) { const n = (i.comments || []).length;
-  return `<tr class="row" data-open="${esc(i.id)}"><td><div class="sup"><span class="av">${esc(ini(i.supplier))}</span><span><b>${esc(i.supplier)}</b>${i.description ? `<br><span class="small muted">${esc(i.description)}</span>` : ''}</span></div></td>
+  return `<span class="decw"><select class="dec" data-id="${esc(i.id)}"${d.locked ? ' disabled' : ''} aria-label="Decision for invoice ${esc(i.invoiceNo)}">${['', 'approved', 'query'].map(x => `<option value="${x}"${v === x ? ' selected' : ''}>${x ? DEC[x][0] : 'Choose…'}</option>`).join('')}</select>${d.locked ? `<button class="unlock" data-unlock="${esc(i.id)}" title="Locked. Click to unlock and change it" aria-label="Unlock">${LOCK}</button>` : ''}</span>${by}${v === 'query' ? `<textarea class="q" data-q="${esc(i.id)}" maxlength="1000" placeholder="Type the query" aria-label="Query for invoice ${esc(i.invoiceNo)}">${esc(d.query || '')}</textarea>` : ''}`; }
+function rowHtml(i, k) { const n = (i.comments || []).length; const fromTag = i.batchN !== k ? ` <span class="tg grey">From #${i.batchN}</span>` : '';
+  return `<tr class="row${home(i) !== k ? ' frozen' : ''}" data-open="${esc(i.id)}"><td><div class="sup"><span class="av">${esc(ini(i.supplier))}</span><span><b>${esc(i.supplier)}</b>${fromTag}${i.description ? `<br><span class="small muted">${esc(i.description)}</span>` : ''}</span></div></td>
     <td><span class="inv"><b>${esc(i.invoiceNo || '—')}</b>${i.hasPdf ? `<button class="pdf" data-pdf="${esc(i.id)}" title="See the invoice" aria-label="See invoice ${esc(i.invoiceNo)}">${PDF}</button>` : ''}</span>${i.invoiceDate ? `<span class="small muted">Dated ${esc(fmtD(i.invoiceDate))}</span>` : ''}</td>
     <td>${i.status ? `<span class="tg grey">${esc(i.status)}</span>` : ''}${i.dueDate ? `<br><span class="small muted">Due ${esc(fmtD(i.dueDate))}</span>` : ''}</td>
     <td class="num"><b>${gbp(i.amountGross)}</b>${i.currencyNote ? `<br><span class="small muted">${esc(i.currencyNote)}</span>` : ''}</td><td class="num">${i.vat === null || i.vat === undefined ? '—' : gbp(i.vat)}</td>
-    <td>${esc(i.pot || 'Not linked to a budget line')}</td><td>${decCell(i)}</td>
+    <td>${esc(i.pot || 'Not linked to a budget line')}</td><td>${decCell(i, k)}</td>
     <td><button class="det" data-open="${esc(i.id)}">${CHAT}Details${i.unread ? `<span class="n new">${i.unread} new</span>` : n ? `<span class="n">${n}</span>` : ''}</button></td></tr>`; }
 
-// green from the Friday a batch comes in until Monday 00:01 UK time while it has invoices waiting; red after that
-function ribbon() { const el = $('#ribbon'); const now = Date.now(); const bs = batches(); const tw = thisWeek(bs); const open = S.data.items.filter(i => i.batchN && i.batchN <= tw && ((i.dec && i.dec.decision) || '') !== 'approved');
-  const bd = n => bs.find(b => b.n === n) || {}; const late = open.filter(i => bd(i.batchN).date && due(bd(i.batchN)) <= now); const fresh = open.filter(i => i.batchN === tw && bd(tw).date && due(bd(tw)) > now);
+// green from the Friday a batch comes in until Monday 00:01 UK time while it has invoices waiting; red after that.
+// a carried-forward query follows the batch it's in now, so its deadline moves with it.
+function ribbon() { const el = $('#ribbon'); const now = Date.now(); const tw = thisWeekN(); if (!tw) { el.className = 'ribbon hidden'; return; }
+  const open = S.data.items.filter(i => i.batchN && i.batchN <= tw && ((i.dec && i.dec.decision) || '') !== 'approved');
+  const late = open.filter(i => due(home(i)) <= now); const fresh = open.filter(i => home(i) === tw && due(tw) > now);
   const who = S.data.me.canDecide ? 'your' : `${esc(S.data.cfg.approverName || 'the approver')}’s`;
-  if (late.length) { const ns = [...new Set(late.map(i => i.batchN))].sort((a, c) => a - c); el.className = 'ribbon late'; el.innerHTML = `⚠ Batch approval overdue: ${late.length} invoice${late.length === 1 ? '' : 's'} from batch${ns.length > 1 ? 'es' : ''} ${ns.map(n => '#' + n).join(', ')} still waiting for ${who} approval. Due ${esc(fmtDT(due(bd(ns[0]))))}.`; }
-  else if (fresh.length) { el.className = 'ribbon'; el.innerHTML = `✓ Batch #${tw} is in: ${fresh.length} invoice${fresh.length === 1 ? '' : 's'} waiting for ${who} approval, due by ${esc(fmtDT(due(bd(tw))))}.`; }
+  if (late.length) { const ns = [...new Set(late.map(home))].sort((a, c) => a - c); el.className = 'ribbon late'; el.innerHTML = `⚠ Batch approval overdue: ${late.length} invoice${late.length === 1 ? '' : 's'} in batch${ns.length > 1 ? 'es' : ''} ${ns.map(n => '#' + n).join(', ')} still waiting for ${who} approval. Due ${esc(fmtDT(due(ns[0])))}.`; }
+  else if (fresh.length) { const cf = fresh.filter(i => i.batchN !== tw).length; el.className = 'ribbon'; el.innerHTML = `✓ Batch #${tw} is in: ${fresh.length} invoice${fresh.length === 1 ? '' : 's'} waiting for ${who} approval${cf ? ` (${cf} carried forward)` : ''}, due by ${esc(fmtDT(due(tw)))}.`; }
   else el.className = 'ribbon hidden'; }
 function bell() { const q = S.data.items.filter(i => i.dec && i.dec.decision === 'query'); const n = $('#bellN'); n.textContent = q.length; n.classList.toggle('hidden', !q.length);
-  $('#bellPop').innerHTML = `<h3>Open queries (${q.length})</h3>${q.length ? q.map(i => `<button class="row" data-open="${esc(i.id)}"><b>${esc(i.supplier)}</b> · ${esc(i.invoiceNo)}<br><span class="small muted">${esc((i.dec.query || '').slice(0, 120))}</span></button>`).join('') : '<p class="small muted">No open queries.</p>'}`; }
-
+  $('#bellPop').innerHTML = `<h3>Open queries (${q.length})</h3>${q.length ? q.map(i => `<button class="row" data-open="${esc(i.id)}"><b>${esc(i.supplier)}</b> · ${esc(i.invoiceNo)} <span class="small muted">· batch #${home(i)}${home(i) !== i.batchN ? `, from #${i.batchN}` : ''}</span><br><span class="small muted">${esc((i.dec.query || '').slice(0, 120))}</span></button>`).join('') : '<p class="small muted">No open queries.</p>'}`; }
 function openItem(id, refresh) { const i = S.data.items.find(x => x.id === id); if (!i) { closeItem(); return; } S.open = id; const d = i.dec || {}; const v = d.decision || '';
   if (refresh && document.activeElement && document.activeElement.id === 'cmTx' && document.activeElement.value) return;
   const f = (l, x) => x ? `<div><span>${esc(l)}</span><b>${x}</b></div>` : ''; const po = i.po;
   $('#mH').textContent = `${i.supplier} · ${i.invoiceNo || ''}`;
-  $('#mBody').innerHTML = `<div class="grid">${f('Amount incl. VAT', gbp(i.amountGross))}${f('VAT amount', i.vat === null || i.vat === undefined ? 'Not given' : gbp(i.vat))}${f('Amount excl. VAT', i.net === null || i.net === undefined ? '' : gbp(i.net))}${f('Invoice currency', esc(i.currencyNote || ''))}${f('Invoice date', esc(fmtD(i.invoiceDate)))}${f('Due date', esc(fmtD(i.dueDate)))}${f('Status', esc(i.status || ''))}${f('Budget pot', esc(i.pot || 'Not linked to a budget line'))}${f('Category', esc(i.category || ''))}${f('Batch', `#${i.batchN} · ${esc(fmtD(i.batchDate))}`)}</div>
+  $('#mBody').innerHTML = `<div class="grid">${f('Amount incl. VAT', gbp(i.amountGross))}${f('VAT amount', i.vat === null || i.vat === undefined ? 'Not given' : gbp(i.vat))}${f('Amount excl. VAT', i.net === null || i.net === undefined ? '' : gbp(i.net))}${f('Invoice currency', esc(i.currencyNote || ''))}${f('Invoice date', esc(fmtD(i.invoiceDate)))}${f('Due date', esc(fmtD(i.dueDate)))}${f('Status', esc(i.status || ''))}${f('Budget pot', esc(i.pot || 'Not linked to a budget line'))}${f('Category', esc(i.category || ''))}${f('Batch', `#${i.batchN} · ${esc(fmtD(i.batchDate))}`)}${carriedTo(i).length ? f('Carried to', carriedTo(i).map(x => `#${x} · ${esc(fmtD(bDate(x)))}`).join('<br>')) : ''}${carriedTo(i).length && v === 'approved' ? f('Outcome', `Approved in batch #${decidedIn(i)} on ${esc(fmtDT(d.decidedAt))}`) : ''}</div>
     ${i.description ? `<p class="small" style="margin:0">${esc(i.description)}</p>` : ''}
     <h4>Invoice</h4>${i.hasPdf ? `<iframe class="frame" title="Invoice ${esc(i.invoiceNo)}" src="/api/pdf/${encodeURIComponent(i.id)}"></iframe><div style="margin-top:8px"><a class="btn" href="/api/pdf/${encodeURIComponent(i.id)}?dl=1">Download</a></div>` : '<p class="small muted">The invoice file isn’t here yet. It arrives with the next update from Canvas.</p>'}
     <h4>Contract</h4>${po ? `<div class="grid">${f('Purchase order', esc(po.number || ''))}${f('Name', esc(po.name || ''))}${f('Amount', esc(po.amount || ''))}${f('Invoiced against it', esc(po.billed || ''))}${f('Left on it', esc(po.left || ''))}${f('Runs', po.start || po.end ? `${esc(fmtD(po.start))} to ${esc(fmtD(po.end))}` : '')}</div>` : '<p class="small muted">No purchase order is linked to this invoice.</p>'}
@@ -176,7 +198,7 @@ $('#out').addEventListener('click', async () => { await fetch('/api/logout', { m
 $('#batch').addEventListener('change', e => { S.batch = Number(e.target.value); render(); });
 $('#bell').addEventListener('click', e => { e.stopPropagation(); $('#bellPop').classList.toggle('hidden'); });
 document.addEventListener('click', e => { if (!e.target.closest('#bellPop') && !e.target.closest('#bell')) $('#bellPop').classList.add('hidden'); });
-$('#bellPop').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (!b) return; const it = S.data.items.find(x => x.id === b.dataset.open); if (it) S.batch = it.batchN; $('#bellPop').classList.add('hidden'); render(); openItem(b.dataset.open); });
+$('#bellPop').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (!b) return; const it = S.data.items.find(x => x.id === b.dataset.open); if (it) S.batch = home(it); $('#bellPop').classList.add('hidden'); render(); openItem(b.dataset.open); });
 $('#rows').addEventListener('click', async e => {
   const ul = e.target.closest('[data-unlock]'); if (ul) { try { await api('unlock', { id: ul.dataset.unlock }); toast('Unlocked. You can change the decision now.'); await load(); } catch (err) { toast(err.message); } return; }
   const pd = e.target.closest('[data-pdf]'); if (pd) { openItem(pd.dataset.pdf); return; }

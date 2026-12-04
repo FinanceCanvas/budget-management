@@ -58,8 +58,8 @@ export default async (req) => {
       else { const v = String(b.decision || ''); if (!DECISIONS.includes(v)) return json({ error: 'Unknown decision.' }, 400); if (d.locked) return json({ error: 'This decision is locked. Unlock it first.' }, 409);
         Object.assign(d, { decision: v, decidedAt: v ? at : '', decidedBy: v ? me.email : '', decidedName: v ? me.name : '', locked: v === 'approved', query: v === 'query' ? clean(b.query || d.query, 1000) : '' });
         if (v === 'approved') Object.assign(d, { lockedAt: at, lockedName: me.name });
-        h.push({ at, name: me.name, what: v === 'approved' ? 'Approved and locked' : v === 'query' ? 'Query' : 'Back to waiting' }); }
-      d.history = h.slice(-30); d.updatedAt = at; await storeSet({ [key('d', id)]: d }); return json({ ok: true, dec: d });
+        h.push({ at, name: me.name, state: v, what: v === 'approved' ? 'Approved and locked' : v === 'query' ? 'Query' : 'Back to waiting' }); }
+      d.history = h.slice(-80); d.updatedAt = at; await storeSet({ [key('d', id)]: d }); return json({ ok: true, dec: d });
     }
 
     // ---- comments ----

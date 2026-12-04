@@ -42,5 +42,6 @@ Storage by Zapier holds up to 500 records of up to 25 KB each. One record per in
 
 - **Approved** locks the decision. The approver can unlock it with the lock button, without a reason.
 - **Query** keeps it open, with the query typed under it.
+- **Carried forward:** a query still open when the next batch comes in (Friday, 00:00 UK time) moves into that batch, at the top. It stays frozen as a query in the batch(es) it came from, and its details say where it was carried to and, once approved, in which batch. Its approval deadline follows the batch it's in now. This is worked out from the times in `d:<id>.history`, so nothing extra is stored.
 - `pdf.url` is Spendesk's download link, which lasts about 3 hours. The dashboard sends a fresh one on each refresh, and this site saves its own copy (Netlify Blobs) the first time it can.
 - Who has read which comment is kept per person here (Netlify Blobs), for the "new" numbers.
