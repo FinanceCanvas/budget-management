@@ -43,7 +43,8 @@ export default async (req) => {
         const unread = comments.filter(c => c.email !== me.email && String(c.at) > String(seen[id] || '')).length;
         return { ...it, id, pdf: undefined, hasPdf: pdfs.has(id) || !!(it.pdf && it.pdf.url), dec, comments, unread };
       });
-      return json({ me: { name: me.name, email: me.email, canDecide: canDecide(me, cfg) }, cfg: { project: cfg.project || null, delegation: cfg.delegation || null, approverName: cfg.approverName || '' }, items, at: now() });
+      const budgets = {}; for (const [k, v] of Object.entries(all)) if (/^b:\d+$/.test(k) && v) budgets[k.slice(2)] = v; // the drawdown budget per batch, sent by the dashboard
+      return json({ me: { name: me.name, email: me.email, canDecide: canDecide(me, cfg) }, cfg: { project: cfg.project || null, delegation: cfg.delegation || null, approverName: cfg.approverName || '' }, items, budgets, at: now() });
     }
 
     const b = method === 'POST' ? await req.json().catch(() => ({})) : {}; const id = clean(b.id, 60);

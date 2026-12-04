@@ -35,6 +35,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(255,184,32,.45);b
 .bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:14px} .bar .field{min-width:260px} .bar select{border:2px solid var(--amber)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
 .tile{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:14px;padding:12px 14px} .tile .l{font-size:.8rem;color:var(--g3)} .tile .v{font-size:22px;font-weight:700;margin-top:2px} .tile .s{font-size:.8rem;color:var(--g3)}
+.top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start;margin-bottom:14px} .top2 .tiles{margin:0;grid-template-columns:repeat(6,minmax(0,1fr))} .top2 .tiles .tile{grid-column:span 2;min-width:0} .top2 .tiles .tile:nth-child(-n+2){grid-column:span 3} .top2 #pots:empty{display:none} .top2:has(#pots:empty){grid-template-columns:1fr} .top2:has(#pots:empty) .tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.pots{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px} .pots h3{margin:0;font-size:16px} .pots .sub{font-size:.82rem;color:var(--g3);margin:2px 0 10px}
+.pg{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:10px;align-items:stretch} .pg .lb{align-self:center;font-weight:700;font-size:.9rem}
+.pt{border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:12px;padding:10px 12px;min-width:0} .pt .l{font-size:.8rem;color:var(--g3)} .pt .v{font-size:clamp(15px,1.5vw,20px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pt .s{font-size:.78rem;color:var(--g3)}
+.pt.left{background:linear-gradient(135deg,#005457,#0d7275);border:0;color:var(--cream)} .pt.left .l,.pt.left .s{color:rgba(255,255,237,.86)} .pt.left.neg{background:linear-gradient(135deg,#9b2f1c,#b3412a)}
+@media (max-width:1100px){.top2{grid-template-columns:1fr}} @media (max-width:700px){.pg{grid-template-columns:1fr}}
 .note{background:#f3f7fa;border-radius:12px;padding:10px 14px;font-size:.88rem;margin-bottom:12px}
 /* table */
 .tw{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
@@ -83,7 +89,7 @@ tr.secrow td{background:#eef5f0;color:var(--teal);font-weight:700;font-size:.85r
   </section>
   <section class="hidden" id="app">
     <div class="bar"><div class="field"><label for="batch">Invoice batch</label><select id="batch"></select></div><span class="small muted" id="upd" style="margin-left:auto"></span></div>
-    <div class="tiles" id="tiles"></div>
+    <div class="top2"><div class="tiles" id="tiles"></div><div id="pots"></div></div>
     <div id="note"></div>
     <p class="hint">Click any invoice to see its details, the invoice file and the comments.</p>
     <div class="tw"><table><thead><tr><th>Supplier</th><th>Invoice #</th><th>Status</th><th class="num">Amount incl. VAT</th><th class="num">VAT amount</th><th>Budget pot</th><th>Decision</th><th>Details &amp; comments</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -142,7 +148,9 @@ function render() { const d = S.data; const p = d.cfg.project || {}; $('#title')
   const own = d.items.filter(i => i.batchN === k).sort(byName); const carried = d.items.filter(i => carriedTo(i).includes(k)).sort(byName);
   const dec = i => (i.dec && i.dec.decision) || ''; const amt = i => Number(i.amountGross) || 0; const sum = a => a.reduce((t, i) => t + amt(i), 0);
   const view = i => home(i) === k ? dec(i) : 'query'; const of = v => own.filter(i => view(i) === v); // an invoice carried on from this batch counts here as the query it was
-  $('#tiles').innerHTML = [['In this batch', gbp(sum(own)), `${own.length} invoice${own.length === 1 ? '' : 's'}, incl. VAT`], ['Waiting for decision', of('').length, gbp(sum(of('')))], ['Approved', of('approved').length, gbp(sum(of('approved')))], ['Query', of('query').length, gbp(sum(of('query')))]]
+  const cut = ukInstant(addDays(bDate(k), -1), '18:30'); const bt = [`Batch #${k}`, fmtD(bDate(k)), `${cut > Date.now() ? 'still collecting until' : 'closed'} ${fmtDT(cut)}`];
+  $('#pots').innerHTML = potsHtml(k);
+  $('#tiles').innerHTML = [bt, ['In this batch', gbp(sum(own)), `${own.length} invoice${own.length === 1 ? '' : 's'}, incl. VAT`], ['Waiting for decision', of('').length, gbp(sum(of('')))], ['Approved', of('approved').length, gbp(sum(of('approved')))], ['Query', of('query').length, gbp(sum(of('query')))]]
     .concat(carried.length ? [['Carried forward', carried.length, `${gbp(sum(carried))}, from earlier batches`]] : [])
     .map(([l, v, s]) => `<div class="tile${l === 'Carried forward' ? ' cf' : ''}"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
   const dg = d.cfg.delegation; $('#note').innerHTML = d.me.canDecide ? '' : `<div class="note">You can read the invoices and add comments. ${dg && dg.name ? `Decisions are made by ${esc(d.cfg.approverName || 'the approver')} or ${esc(dg.name)}.` : 'Decisions are made by the approver.'}</div>`;
@@ -152,6 +160,11 @@ function render() { const d = S.data; const p = d.cfg.project || {}; $('#title')
   ribbon(); bell(); if (S.open) openItem(S.open, true); }
 
 const frozenNote = (i, k) => { const c = carriedTo(i).filter(x => x > k); return c.length ? `Carried to ${c.map(x => '#' + x).join(', ')}` : ''; };
+// the drawdown budget for a batch, as the dashboard sent it (b:<n>); falls back to the latest earlier one
+function potsHtml(k) { const bs = S.data.budgets || {}; let n = k; while (n > 0 && !bs[n]) n--; const b = bs[n]; if (!b || !Array.isArray(b.pots) || !b.pots.length) return '';
+  const pc = (a, t) => t ? Math.round(Math.max(0, a) / t * 100) + '% left · ' : '';
+  return `<div class="pots"><h3>Drawdown budget</h3><div class="sub">Excluding VAT${n !== k ? ` · as at batch #${n}` : ''}${b.at ? ` · updated ${esc(fmtDT(b.at))}` : ''}</div><div class="pg"><div class="lb">Initial budget</div>${b.pots.map(p => `<div class="pt"><div class="l">${esc(p.name)}</div><div class="v" title="${esc(gbp(p.initial))}">${gbp(p.initial, 0)}</div><div class="s">${p.lines ? `${p.lines} line${p.lines === 1 ? '' : 's'}` : ''}</div></div>`).join('')}
+    <div class="lb">Left after batch #${n}</div>${b.pots.map(p => `<div class="pt left${p.left < -0.005 ? ' neg' : ''}"><div class="l">${esc(p.name)}</div><div class="v" title="${esc(gbp(p.left))}">${gbp(p.left)}</div><div class="s">${pc(p.left, p.initial)}after ${gbp(p.spent, 0)} spent and ${gbp(p.toPay, 0)} still to pay</div></div>`).join('')}</div>${b.note ? `<div class="small muted" style="margin-top:8px">${esc(b.note)}</div>` : ''}</div>`; }
 function decCell(i, k) { const d = i.dec || {}; const v = d.decision || '';
   if (home(i) !== k) return `<span class="decw"><span class="tg soon">Query</span><span class="lockic" title="Locked in this batch">${LOCK}</span></span><div class="small cfn">${esc(frozenNote(i, k))}</div>`; // carried on: frozen here
   const by = v && d.decidedAt ? `<div class="small muted">${esc(DEC[v][0])} ${esc(fmtDT(d.decidedAt))}${d.decidedName ? ' by ' + esc(d.decidedName) : ''}</div>` : '';
