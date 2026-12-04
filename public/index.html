@@ -205,7 +205,7 @@ function openItem(id, refresh) { const i = S.data.items.find(x => x.id === id); 
   if (i.unread) { i.unread = 0; api('seen', { id }).catch(() => {}); render(); } }
 function cmHtml(c) { const mine = c.email === S.data.me.email;
   if (S.editC === c.id) return `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}</span><textarea id="cmEd" maxlength="2000" rows="3" style="margin-top:6px">${esc(c.text)}</textarea><div style="margin-top:6px;display:flex;gap:8px"><button class="btn teal" data-cmsave="${esc(c.id)}">Save</button><button class="btn ghost" data-cmcancel>Cancel</button></div></div>`;
-  return `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}${c.editedAt ? ' · edited' : ''}${c.from === 'team' ? ' · Canvas' : ''}</span>${mine ? `<span class="cmact"><button class="link" data-cmedit="${esc(c.id)}">Edit</button><button class="link" data-cmdel="${esc(c.id)}">Delete</button></span>` : ''}<p>${esc(c.text)}</p></div>`; }
+  return `<div class="cm"><b>${esc(c.name)}</b> <span class="small muted">${esc(fmtDT(c.at))}${c.editedAt ? ' · edited' : ''}${c.from === 'team' ? ' · Canvas' : c.from === 'asana' ? ' · from Asana' : ''}</span>${mine ? `<span class="cmact"><button class="link" data-cmedit="${esc(c.id)}">Edit</button><button class="link" data-cmdel="${esc(c.id)}">Delete</button></span>` : ''}<p>${esc(c.text)}</p></div>`; }
 function closeItem() { S.open = null; S.editC = null; $('#modal').classList.add('hidden'); $('#mBody').innerHTML = ''; }
 
 // ---------- events ----------
