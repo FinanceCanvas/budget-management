@@ -38,7 +38,7 @@ Storage by Zapier holds up to 500 records of up to 25 KB each. One record per in
 | `cfg` | Dashboard | `{ project: {code, name}, approverName, delegation: {email, name, from, until} or null }` |
 | `i:<id>` | Dashboard | `{ id, batchN, batchDate (Friday, YYYY-MM-DD), supplier, invoiceNo, description, status, amountGross, vat, net, currencyNote, pot, category, invoiceDate, dueDate, po: {number, name, amount, billed, left, start, end} or null, pdf: {url, name} or null }` |
 | `d:<id>` | This site | `{ decision: "" / "approved" / "query", query, decidedAt, decidedBy, decidedName, locked, lockedAt, lockedName, unlockedAt, unlockedName, history: [{at, name, what}] }` |
-| `c:<id>` | Both | `[ {id, at, name, email, text, from: "team" / "approver"} ]` |
+| `c:<id>` | Both | `[ {id, at, name, email, text, from: "team" / "approver", editedAt?, deleted?, deletedAt?} ]` People can edit or delete only their own comments. A deleted one stays as a blank marker (`deleted: true`) so the other side removes it too. |
 
 - **Approved** locks the decision. The approver can unlock it with the lock button, without a reason.
 - **Query** keeps it open, with the query typed under it.
